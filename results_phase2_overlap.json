@@ -1,0 +1,444 @@
+{
+  "model_id": "bartowski/Spark-X2.6-4B-GGUF (Spark-X2.6-4B-Q4_K_M.gguf)",
+  "seeds": [
+    42,
+    123,
+    999
+  ],
+  "peak_ram_mb": 4150.5,
+  "config": {
+    "hidden_size": 2560,
+    "slots_per_bank": 32,
+    "top_k_capsules": 3,
+    "max_injected_tokens": 250,
+    "route_top_m_slots": 3,
+    "var_shrinkage": 0.25,
+    "var_eps": 0.0001,
+    "w_slot_topk": 1.0,
+    "w_cos_proto": 0.1,
+    "w_maha": 0.15,
+    "metric_rank": 32,
+    "contrastive_margin": 0.12,
+    "contrastive_weight": 0.15,
+    "ortho_lambda": 5.0,
+    "sleep_epochs": 80,
+    "sleep_lr": 0.005,
+    "sleep_weight_decay": 0.01,
+    "buffer_fraction": 0.05,
+    "ood_percentile": 5.0,
+    "ood_margin_slack": 0.1,
+    "uncertainty_delta": 0.025,
+    "enable_ood_gate": false,
+    "enable_top2_fallback": true
+  },
+  "pair_cross_cosines": [
+    {
+      "pair": "T0-T1",
+      "mean_cosine": 0.8776
+    },
+    {
+      "pair": "T2-T3",
+      "mean_cosine": 0.87
+    },
+    {
+      "pair": "T4-T5",
+      "mean_cosine": 0.8349
+    },
+    {
+      "pair": "T6-T7",
+      "mean_cosine": 0.8511
+    },
+    {
+      "pair": "T8-T9",
+      "mean_cosine": 0.8366
+    }
+  ],
+  "aggregate": {
+    "phase1_all15_mean": 99.17,
+    "phase1_all15_std": 0.0,
+    "phase2_top1_all15_mean": 100.0,
+    "phase2_top1_all15_std": 0.0,
+    "phase2_top2_all15_mean": 100.0,
+    "phase1_overlap10_mean": 98.75,
+    "phase2_top1_overlap10_mean": 100.0,
+    "phase2_top2_overlap10_mean": 100.0,
+    "overlap_gain_pp": 1.25,
+    "all15_gain_pp": 0.83
+  },
+  "mean_pair_breakdown": [
+    {
+      "pair": "Industrial Valve Maintenance vs Orbital Bulkhead Valves",
+      "phase1_pct": 100.0,
+      "phase2_top1_pct": 100.0,
+      "phase2_top2_pct": 100.0,
+      "delta_pp": 0.0
+    },
+    {
+      "pair": "Payment API v1 vs Payment API v2",
+      "phase1_pct": 93.75,
+      "phase2_top1_pct": 100.0,
+      "phase2_top2_pct": 100.0,
+      "delta_pp": 6.25
+    },
+    {
+      "pair": "Linux Network Firewall vs Cloud VPC Firewall",
+      "phase1_pct": 100.0,
+      "phase2_top1_pct": 100.0,
+      "phase2_top2_pct": 100.0,
+      "delta_pp": 0.0
+    },
+    {
+      "pair": "SQL Query Optimization vs NoSQL Index Tuning",
+      "phase1_pct": 100.0,
+      "phase2_top1_pct": 100.0,
+      "phase2_top2_pct": 100.0,
+      "delta_pp": 0.0
+    },
+    {
+      "pair": "Medical Triage Protocol A vs Emergency Field Protocol B",
+      "phase1_pct": 100.0,
+      "phase2_top1_pct": 100.0,
+      "phase2_top2_pct": 100.0,
+      "delta_pp": 0.0
+    }
+  ],
+  "per_seed": [
+    {
+      "seed": 42,
+      "phase1_all15_pct": 99.17,
+      "phase2_top1_all15_pct": 100.0,
+      "phase2_top2_all15_pct": 100.0,
+      "phase1_overlap10_pct": 98.75,
+      "phase2_top1_overlap10_pct": 100.0,
+      "phase2_top2_overlap10_pct": 100.0,
+      "top2_fallback_triggers": 1,
+      "per_task_p1": [
+        100.0,
+        100.0,
+        100.0,
+        87.5,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0
+      ],
+      "per_task_p2": [
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0
+      ],
+      "per_task_p2_top2": [
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0
+      ],
+      "pair_breakdown": [
+        {
+          "pair": "Industrial Valve Maintenance vs Orbital Bulkhead Valves",
+          "phase1_pct": 100.0,
+          "phase2_top1_pct": 100.0,
+          "phase2_top2_pct": 100.0,
+          "delta_pp": 0.0
+        },
+        {
+          "pair": "Payment API v1 vs Payment API v2",
+          "phase1_pct": 93.75,
+          "phase2_top1_pct": 100.0,
+          "phase2_top2_pct": 100.0,
+          "delta_pp": 6.25
+        },
+        {
+          "pair": "Linux Network Firewall vs Cloud VPC Firewall",
+          "phase1_pct": 100.0,
+          "phase2_top1_pct": 100.0,
+          "phase2_top2_pct": 100.0,
+          "delta_pp": 0.0
+        },
+        {
+          "pair": "SQL Query Optimization vs NoSQL Index Tuning",
+          "phase1_pct": 100.0,
+          "phase2_top1_pct": 100.0,
+          "phase2_top2_pct": 100.0,
+          "delta_pp": 0.0
+        },
+        {
+          "pair": "Medical Triage Protocol A vs Emergency Field Protocol B",
+          "phase1_pct": 100.0,
+          "phase2_top1_pct": 100.0,
+          "phase2_top2_pct": 100.0,
+          "delta_pp": 0.0
+        }
+      ],
+      "sleep_final": {
+        "num_banks": 15,
+        "cal_samples": 240,
+        "final_margin_loss": 0.00103,
+        "final_ce_loss": 0.38684,
+        "final_ortho_loss": 0.002556,
+        "max_proj_frob": 0.005333,
+        "cal_acc_pct": 100.0
+      },
+      "all_frozen_intact": true,
+      "p1_intra_pair_errors": 1,
+      "p2_intra_pair_errors": 0
+    },
+    {
+      "seed": 123,
+      "phase1_all15_pct": 99.17,
+      "phase2_top1_all15_pct": 100.0,
+      "phase2_top2_all15_pct": 100.0,
+      "phase1_overlap10_pct": 98.75,
+      "phase2_top1_overlap10_pct": 100.0,
+      "phase2_top2_overlap10_pct": 100.0,
+      "top2_fallback_triggers": 1,
+      "per_task_p1": [
+        100.0,
+        100.0,
+        100.0,
+        87.5,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0
+      ],
+      "per_task_p2": [
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0
+      ],
+      "per_task_p2_top2": [
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0
+      ],
+      "pair_breakdown": [
+        {
+          "pair": "Industrial Valve Maintenance vs Orbital Bulkhead Valves",
+          "phase1_pct": 100.0,
+          "phase2_top1_pct": 100.0,
+          "phase2_top2_pct": 100.0,
+          "delta_pp": 0.0
+        },
+        {
+          "pair": "Payment API v1 vs Payment API v2",
+          "phase1_pct": 93.75,
+          "phase2_top1_pct": 100.0,
+          "phase2_top2_pct": 100.0,
+          "delta_pp": 6.25
+        },
+        {
+          "pair": "Linux Network Firewall vs Cloud VPC Firewall",
+          "phase1_pct": 100.0,
+          "phase2_top1_pct": 100.0,
+          "phase2_top2_pct": 100.0,
+          "delta_pp": 0.0
+        },
+        {
+          "pair": "SQL Query Optimization vs NoSQL Index Tuning",
+          "phase1_pct": 100.0,
+          "phase2_top1_pct": 100.0,
+          "phase2_top2_pct": 100.0,
+          "delta_pp": 0.0
+        },
+        {
+          "pair": "Medical Triage Protocol A vs Emergency Field Protocol B",
+          "phase1_pct": 100.0,
+          "phase2_top1_pct": 100.0,
+          "phase2_top2_pct": 100.0,
+          "delta_pp": 0.0
+        }
+      ],
+      "sleep_final": {
+        "num_banks": 15,
+        "cal_samples": 240,
+        "final_margin_loss": 0.0012,
+        "final_ce_loss": 0.38745,
+        "final_ortho_loss": 0.002895,
+        "max_proj_frob": 0.005906,
+        "cal_acc_pct": 100.0
+      },
+      "all_frozen_intact": true,
+      "p1_intra_pair_errors": 1,
+      "p2_intra_pair_errors": 0
+    },
+    {
+      "seed": 999,
+      "phase1_all15_pct": 99.17,
+      "phase2_top1_all15_pct": 100.0,
+      "phase2_top2_all15_pct": 100.0,
+      "phase1_overlap10_pct": 98.75,
+      "phase2_top1_overlap10_pct": 100.0,
+      "phase2_top2_overlap10_pct": 100.0,
+      "top2_fallback_triggers": 1,
+      "per_task_p1": [
+        100.0,
+        100.0,
+        100.0,
+        87.5,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0
+      ],
+      "per_task_p2": [
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0
+      ],
+      "per_task_p2_top2": [
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        100.0
+      ],
+      "pair_breakdown": [
+        {
+          "pair": "Industrial Valve Maintenance vs Orbital Bulkhead Valves",
+          "phase1_pct": 100.0,
+          "phase2_top1_pct": 100.0,
+          "phase2_top2_pct": 100.0,
+          "delta_pp": 0.0
+        },
+        {
+          "pair": "Payment API v1 vs Payment API v2",
+          "phase1_pct": 93.75,
+          "phase2_top1_pct": 100.0,
+          "phase2_top2_pct": 100.0,
+          "delta_pp": 6.25
+        },
+        {
+          "pair": "Linux Network Firewall vs Cloud VPC Firewall",
+          "phase1_pct": 100.0,
+          "phase2_top1_pct": 100.0,
+          "phase2_top2_pct": 100.0,
+          "delta_pp": 0.0
+        },
+        {
+          "pair": "SQL Query Optimization vs NoSQL Index Tuning",
+          "phase1_pct": 100.0,
+          "phase2_top1_pct": 100.0,
+          "phase2_top2_pct": 100.0,
+          "delta_pp": 0.0
+        },
+        {
+          "pair": "Medical Triage Protocol A vs Emergency Field Protocol B",
+          "phase1_pct": 100.0,
+          "phase2_top1_pct": 100.0,
+          "phase2_top2_pct": 100.0,
+          "delta_pp": 0.0
+        }
+      ],
+      "sleep_final": {
+        "num_banks": 15,
+        "cal_samples": 240,
+        "final_margin_loss": 0.001,
+        "final_ce_loss": 0.38528,
+        "final_ortho_loss": 0.002579,
+        "max_proj_frob": 0.005416,
+        "cal_acc_pct": 100.0
+      },
+      "all_frozen_intact": true,
+      "p1_intra_pair_errors": 1,
+      "p2_intra_pair_errors": 0
+    }
+  ],
+  "gate5": {
+    "phase2_all15_mean": 100.0,
+    "phase2_overlap10_mean": 100.0,
+    "phase1_overlap10_mean": 98.75,
+    "strictly_beats_phase1_on_overlap": true,
+    "pass": true
+  }
+}

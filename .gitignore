@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+models/
+tools/
+*.gguf
+*.safetensors
+*.bin
+artifacts/*.pt
+artifacts/emb_cache*
+artifacts/embedding_cache/
+artifacts/gen_outputs_cache.json
+artifacts/zeroshot_cache.json
+*.log
+.env

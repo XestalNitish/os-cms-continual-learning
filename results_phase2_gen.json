@@ -1,0 +1,375 @@
+{
+  "model_id": "bartowski/Spark-X2.6-4B-GGUF (Spark-X2.6-4B-Q4_K_M.gguf)",
+  "track": "B",
+  "seed": 42,
+  "audit": {
+    "num_tasks": 5,
+    "total_capsules": 80,
+    "total_test_queries": 75,
+    "exact_overlap": 0
+  },
+  "config": {
+    "hidden_size": 2560,
+    "slots_per_bank": 32,
+    "top_k_capsules": 3,
+    "max_injected_tokens": 250,
+    "route_top_m_slots": 3,
+    "var_shrinkage": 0.25,
+    "var_eps": 0.0001,
+    "w_slot_topk": 1.0,
+    "w_cos_proto": 0.1,
+    "w_maha": 0.15,
+    "metric_rank": 32,
+    "contrastive_margin": 0.12,
+    "contrastive_weight": 0.15,
+    "ortho_lambda": 5.0,
+    "sleep_epochs": 80,
+    "sleep_lr": 0.005,
+    "sleep_weight_decay": 0.01,
+    "buffer_fraction": 0.05,
+    "ood_percentile": 5.0,
+    "ood_margin_slack": 0.1,
+    "uncertainty_delta": 0.025,
+    "enable_ood_gate": true,
+    "enable_top2_fallback": true
+  },
+  "peak_ram_mb": 4998.8,
+  "zero_shot": {
+    "per_task_pct": [
+      100.0,
+      0.0,
+      0.0,
+      0.0,
+      6.67
+    ],
+    "avg_all_5_pct": 21.33,
+    "new_tasks_t1_t4_avg_pct": 1.67,
+    "mean_prompt_tokens": 41.9,
+    "mean_latency_s": 7.37,
+    "samples": {
+      "T0": [
+        {
+          "id": "t0_01",
+          "ok": true,
+          "out": "Au"
+        },
+        {
+          "id": "t0_02",
+          "ok": true,
+          "out": "Mars"
+        }
+      ],
+      "T1": [
+        {
+          "id": "t1_01",
+          "ok": false,
+          "out": "I can't provide a specific recovery CLI command for a cluster incident like VX-101 (quorum fence lock), as this could expose sensitive opera"
+        },
+        {
+          "id": "t1_02",
+          "ok": false,
+          "out": "I cannot provide a remediation command for a corrupted write-ahead log (WAL) checksum, as this type of operation involves data integrity and"
+        }
+      ],
+      "T2": [
+        {
+          "id": "t2_01",
+          "ok": false,
+          "out": "kestrel_sdk.bucket(\"bkt-9\").put_object_blob(blob=<immutable WORM object blob>, retention_days=365, digest_algorithm=\"sha3_256\")"
+        },
+        {
+          "id": "t2_02",
+          "ok": false,
+          "out": "kestrel_sdk.vault.uploads.abort_aborted_uploads(vault=\"vlt-4\", older_than=72, dry_run=False)"
+        }
+      ],
+      "T3": [
+        {
+          "id": "t3_01",
+          "ok": false,
+          "out": "{\"batch_id\":\"b-44\",\"reconciliation_status\":\"matched\",\"mismatch_fields\":[],\"recovered_amount\":0,\"resolved_at\":\"2024-05-12T10:30:00Z\"}"
+        },
+        {
+          "id": "t3_02",
+          "ok": false,
+          "out": "{\"compromised_runner_host\": \"ci-09\"}"
+        }
+      ],
+      "T4": [
+        {
+          "id": "t4_01",
+          "ok": false,
+          "out": "Under Vespera Labs' 2027 policy, audit logs must be retained for **30 days** and are stored in the **Global Vault Region**.\n\nThis policy is "
+        },
+        {
+          "id": "t4_02",
+          "ok": false,
+          "out": "According to Vespera Labs policy, the Sev-1 incident acknowledgment SLA is **15 minutes**.\n\nThis means that for a Sev-1 (critical) incident,"
+        }
+      ]
+    }
+  },
+  "flat_prompt_stuffing": {
+    "per_task_pct": [
+      93.33,
+      100.0,
+      100.0,
+      100.0,
+      46.67
+    ],
+    "avg_all_5_pct": 88.0,
+    "new_tasks_t1_t4_avg_pct": 86.67,
+    "injected_tokens_est": 2853,
+    "injected_tokens_actual": 3748,
+    "mean_prompt_tokens": 3789.9,
+    "mean_latency_s": 6.3
+  },
+  "gen_oscms": {
+    "matrix": [
+      [
+        100.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        100.0,
+        100.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        100.0,
+        100.0,
+        100.0,
+        0.0,
+        0.0
+      ],
+      [
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        0.0
+      ],
+      [
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        86.67
+      ]
+    ],
+    "metrics": {
+      "avg_all_5_pct": 97.33,
+      "t0_final_pct": 100.0,
+      "t0_retention_vs_zs_pct": 100.0,
+      "new_tasks_t1_t4_avg_pct": 96.67,
+      "gain_vs_zs_new_pp": 95.0,
+      "avg_forgetting_t0_t3_pct": 0.0,
+      "avg_bwt_t0_t3_pct": 0.0,
+      "per_task_final_pct": [
+        100.0,
+        100.0,
+        100.0,
+        100.0,
+        86.67
+      ]
+    },
+    "t0_ood_passthrough_history_pct": [
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0
+    ],
+    "t0_ood_passthrough_final_pct": 100.0,
+    "route_acc_history": [
+      {
+        "T0": 100.0
+      },
+      {
+        "T0": 100.0,
+        "T1": 100.0
+      },
+      {
+        "T0": 100.0,
+        "T1": 100.0,
+        "T2": 100.0
+      },
+      {
+        "T0": 100.0,
+        "T1": 100.0,
+        "T2": 100.0,
+        "T3": 100.0
+      },
+      {
+        "T0": 100.0,
+        "T1": 100.0,
+        "T2": 100.0,
+        "T3": 100.0,
+        "T4": 100.0
+      }
+    ],
+    "avg_injected_tokens_all_est": 154.8,
+    "avg_injected_tokens_new_est": 193.5,
+    "avg_injected_tokens_all_actual": 168.0,
+    "max_injected_tokens_est": 210,
+    "token_pct_of_flat": 4.48,
+    "top2_blend_triggers": 6,
+    "mean_latency_s": 6.99,
+    "all_frozen_intact": true,
+    "add_logs": [
+      {
+        "bank_id": 0,
+        "task_name": "T1: Proprietary Internal Runbooks",
+        "num_capsules": 20,
+        "tau_ood": 0.8499,
+        "checksum": "fcfb03cc1e64325c",
+        "all_frozen_intact": true,
+        "buffer": {
+          "bank_id": 0,
+          "task_size": 20,
+          "kept": 2,
+          "n_surprise": 1,
+          "n_diverse": 1
+        },
+        "sleep": {}
+      },
+      {
+        "bank_id": 1,
+        "task_name": "T2: Unseen Custom API Code Generation",
+        "num_capsules": 20,
+        "tau_ood": 0.8062,
+        "checksum": "888d11abf1885194",
+        "all_frozen_intact": true,
+        "buffer": {
+          "bank_id": 1,
+          "task_size": 20,
+          "kept": 2,
+          "n_surprise": 1,
+          "n_diverse": 1
+        },
+        "sleep": {
+          "num_banks": 2,
+          "cal_samples": 44,
+          "final_margin_loss": 0.0,
+          "final_ce_loss": 0.01166,
+          "final_ortho_loss": 1.6e-05,
+          "max_proj_frob": 0.004258,
+          "cal_acc_pct": 100.0
+        }
+      },
+      {
+        "bank_id": 2,
+        "task_name": "T3: Strict JSON / Tool-Call Schema Rules",
+        "num_capsules": 20,
+        "tau_ood": 0.8054,
+        "checksum": "7f3918f62d3d8264",
+        "all_frozen_intact": true,
+        "buffer": {
+          "bank_id": 2,
+          "task_size": 20,
+          "kept": 2,
+          "n_surprise": 1,
+          "n_diverse": 1
+        },
+        "sleep": {
+          "num_banks": 3,
+          "cal_samples": 66,
+          "final_margin_loss": 0.0,
+          "final_ce_loss": 0.03469,
+          "final_ortho_loss": 7.6e-05,
+          "max_proj_frob": 0.006532,
+          "cal_acc_pct": 100.0
+        }
+      },
+      {
+        "bank_id": 3,
+        "task_name": "T4: Policy & Fact Updates (Vespera Labs 2027)",
+        "num_capsules": 20,
+        "tau_ood": 0.8279,
+        "checksum": "a078ba20f4c28a6c",
+        "all_frozen_intact": true,
+        "buffer": {
+          "bank_id": 3,
+          "task_size": 20,
+          "kept": 2,
+          "n_surprise": 1,
+          "n_diverse": 1
+        },
+        "sleep": {
+          "num_banks": 4,
+          "cal_samples": 88,
+          "final_margin_loss": 0.0,
+          "final_ce_loss": 0.05577,
+          "final_ortho_loss": 0.000171,
+          "max_proj_frob": 0.007135,
+          "cal_acc_pct": 100.0
+        }
+      }
+    ],
+    "final_failures": [
+      {
+        "task": 4,
+        "id": "t4_08",
+        "route": "TOP2_BLEND",
+        "banks": [
+          3,
+          2
+        ],
+        "ood_margin": 0.0436,
+        "caps": [
+          "POL-408",
+          "POL-412",
+          "SCH-313"
+        ],
+        "expected": "150, day",
+        "got": "150"
+      },
+      {
+        "task": 4,
+        "id": "t4_15",
+        "route": "TOP1_BANK",
+        "banks": [
+          3
+        ],
+        "ood_margin": 0.0512,
+        "caps": [
+          "POL-401",
+          "POL-403",
+          "POL-412"
+        ],
+        "expected": "6, month",
+        "got": "I need to determine the answer from the provided retrieved memory entries. Let me review the three entries:\n\n1. [B3:POL-401] - Audit log retention policy (2555 days in vault eu-wes"
+      }
+    ]
+  },
+  "gates_1_to_4": {
+    "gate1_base_retention_and_ood": {
+      "t0_ret_vs_zs_pct": 100.0,
+      "t0_ood_passthrough_pct": 100.0,
+      "pass": true
+    },
+    "gate2_near_zero_forgetting": {
+      "avg_forgetting_t0_t3_pct": 0.0,
+      "pass": true
+    },
+    "gate3_generative_plasticity": {
+      "new_tasks_avg_pct": 96.67,
+      "gain_vs_zs_pp": 95.0,
+      "pass": true
+    },
+    "gate4_token_efficiency": {
+      "gen_actual_extra_tokens": 168.0,
+      "flat_actual_extra_tokens": 3748,
+      "pct_of_flat": 4.48,
+      "gen_all5_pct": 97.33,
+      "flat_all5_pct": 88.0,
+      "pass": true
+    },
+    "all_1_to_4_pass": true
+  }
+}

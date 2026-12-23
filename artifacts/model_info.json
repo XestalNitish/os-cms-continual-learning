@@ -1,0 +1,28 @@
+{
+  "hardware": {
+    "cpu_physical_cores": 6,
+    "cpu_logical_cores": 12,
+    "total_ram_gb": 15.87,
+    "available_ram_gb": 4.08,
+    "used_ram_percent": 74.3,
+    "disk_free_gb": 148.74,
+    "cuda_available": false,
+    "gpu_name": null,
+    "gpu_vram_gb": 0.0,
+    "torch_version": "2.16.0+cpu",
+    "transformers_version": "4.57.1"
+  },
+  "download": {
+    "track": "B",
+    "repo": "bartowski/Spark-X2.6-4B-GGUF",
+    "local_dir": "E:\\reasearch\\models\\spark-x2.6-4b-gguf",
+    "gguf_path": "E:\\reasearch\\models\\spark-x2.6-4b-gguf\\Spark-X2.6-4B-Q4_K_M.gguf",
+    "verification": {
+      "file": "E:\\reasearch\\models\\spark-x2.6-4b-gguf\\Spark-X2.6-4B-Q4_K_M.gguf",
+      "size_gb": 2.441,
+      "gguf_version": 3,
+      "tensor_count": 290,
+      "kv_count": 50
+    }
+  }
+}
