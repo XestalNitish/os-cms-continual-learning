@@ -98,6 +98,25 @@ Phase 2 adds generative continual learning modules without modifying Phase 1 scr
 - **Benchmark B (Gate 5 PASS, all 3 seeds):** Phase 1 routing `99.17%` all-15 (`98.75%` overlap-10, `93.75%` on `Payment API v1 vs v2`) -> **Phase 2 Contrastive Margin `100.00%` all-15 (`100.00%` overlap-10, `+6.25 pp` on `Payment API v1 vs v2`, 0 intra-pair errors/seed)**.
 - **Live Demo (`demo_gen_cli.py --smoke-test` PASS):** Taught live 4-capsule `ZephyrGraph v5 SDK` (Bank 4), generated exact AST-verified call `zephyr_graph.sync_edge_mesh(graph_id="gx-7", mode_flag="DELTA_PUSH", ttl_sec=180)`, and retained `{'T0': 0.0, 'T1': 0.0, 'T2': 0.0, 'T3': 0.0, 'T4': 0.0}` forgetting deltas.
 
+## Phase 3: Weight-OS-CMS (Zero Extra Prompt Tokens on `Spark-X2.6-4B-Q4_K_M.gguf`)
+
+![Phase 3: Weight-OS-CMS Zero-Prompt-Token Continual Learning](assets/phase3_weight_cl.png)
+
+Phase 3 eliminates prompt-token injection completely (`0` extra prompt tokens evaluated by `Spark-X2.6-4B-Q4_K_M.gguf`) using **Route 3B**: frozen per-task orthogonal low-rank `lm_head` residual banks (`A_k, B_k`, `max_frob <= 5.0e-7`, SHA-256 verified) trained on `Spark-X2.6-4B`'s real unnormalized pre-`lm_head` hidden states (`--pooling last --embd-normalize -1`) and injected step-by-step directly into `llama-server`'s native `POST /completion` `logit_bias`. OOD Base-Passthrough disables all residual banks (`logit_bias={}`) so raw `Spark-X2.6-4B` runs untouched.
+
+- `weight_oscms.py` — `SparkRawActivationServer`, `OrthogonalLogitBank` (with bank-local `h_mu` centering), `WeightOSCMS`, and `NaiveSharedLogitAdapter`.
+- `benchmark_weight_cl.py` — 4-task sequential evaluation (`T0` Base QA/Python + `T1–T3` multi-token runbooks, custom SDK calls, and policy codes) -> outputs `results_phase3_weight_cl.json`.
+- `run_spark4b_track_a.py` — Ready-to-run BF16 GPU scaling launcher for `XHToken/Spark-X2.6-4B` (`transformers==4.57.1`).
+- `generate_charts.py` — Regenerates all 300-DPI PNG charts under `assets/`.
+
+| Method (0 Extra Prompt Tokens) | T0 (Base) | T1 | T2 | T3 | All-4 Mean | Forgetting (T0–T2) | Extra Tokens |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Zero-Shot Base | `100.00%` | `0.00%` | `0.00%` | `0.00%` | `25.00%` | `--` | **`0`** |
+| Naive Shared Sequential | `0.00%` | `0.00%` | `0.00%` | `25.00%` | `6.25%` | `75.00%` | **`0`** |
+| **Weight-OS-CMS (Task-Free)** | **`100.00%`** | **`91.67%`** | **`75.00%`** | **`33.33%`** | **`75.00%`** | **`0.00%`** | **`0`** |
+
+*All 4 Phase 3 gates PASS:* Gate 1 (`0` extra tokens), Gate 2 (`100.00%` T0 retention, `100.00%` OOD Passthrough), Gate 3 (`0.00%` forgetting), Gate 4 (`+68.75 pp` vs. Naive Sequential, `+66.67 pp` vs. Zero-Shot on T1–T3). Peak RAM: `4424.6 MB`.
+
 ## Quickstart
 
 ```powershell
@@ -112,4 +131,11 @@ Phase 2 adds generative continual learning modules without modifying Phase 1 scr
 .venv\Scripts\python.exe stress_test_overlap.py
 .venv\Scripts\python.exe demo_gen_cli.py --smoke-test
 .venv\Scripts\python.exe demo_gen_cli.py
+
+# Phase 3: Zero-prompt-token Weight-OS-CMS & charts
+.venv\Scripts\python.exe benchmark_weight_cl.py
+.venv\Scripts\python.exe generate_charts.py
+
+# Optional Track A BF16 GPU scaling (VRAM >= 6 GB or Free RAM >= 10 GB)
+.venv\Scripts\python.exe run_spark4b_track_a.py --check-only
 ```

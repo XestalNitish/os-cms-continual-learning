@@ -1,0 +1,351 @@
+{
+  "model_id": "bartowski/Spark-X2.6-4B-GGUF (Spark-X2.6-4B-Q4_K_M.gguf)",
+  "mechanism": "Route 3B: Frozen Orthogonal lm_head Residual LoRA Banks via native llama-server logit_bias (0 extra prompt tokens)",
+  "peak_ram_mb": 4424.6,
+  "config": {
+    "hidden_size": 2560,
+    "adapter_rank": 32,
+    "adapter_lr": 0.025,
+    "adapter_weight_decay": 0.01,
+    "ortho_lambda": 8.0,
+    "train_epochs": 160,
+    "logit_scale": 45.0,
+    "max_active_bias_tokens": 32,
+    "route_top_m_slots": 3,
+    "var_shrinkage": 0.25,
+    "var_eps": 0.0001,
+    "w_slot_topk": 1.0,
+    "w_cos_proto": 0.1,
+    "w_maha": 0.15,
+    "contrastive_weight": 0.15,
+    "contrastive_margin": 0.12,
+    "router_ortho_lambda": 5.0,
+    "sleep_epochs": 80,
+    "sleep_lr": 0.005,
+    "ood_percentile": 5.0,
+    "ood_margin_slack": 0.1,
+    "buffer_fraction": 0.05
+  },
+  "zero_shot": {
+    "per_task_pct": [
+      100.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "avg_all_4_pct": 25.0,
+    "new_tasks_t1_t3_avg_pct": 0.0,
+    "extra_prompt_tokens": 0
+  },
+  "naive_sequential": {
+    "avg_all_4_pct": 6.25,
+    "t0_final_pct": 0.0,
+    "t0_retention_vs_zs_pct": 0.0,
+    "new_tasks_t1_t3_avg_pct": 8.33,
+    "gain_vs_zs_new_pp": 8.33,
+    "avg_forgetting_t0_t2_pct": 75.0,
+    "avg_bwt_t0_t2_pct": -75.0,
+    "per_task_final_pct": [
+      0.0,
+      0.0,
+      0.0,
+      25.0
+    ],
+    "matrix": [
+      [
+        100.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        66.67,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        58.33,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        25.0
+      ]
+    ],
+    "extra_prompt_tokens": 0
+  },
+  "weight_oscms": {
+    "avg_all_4_pct": 75.0,
+    "t0_final_pct": 100.0,
+    "t0_retention_vs_zs_pct": 100.0,
+    "new_tasks_t1_t3_avg_pct": 66.67,
+    "gain_vs_zs_new_pp": 66.67,
+    "avg_forgetting_t0_t2_pct": 0.0,
+    "avg_bwt_t0_t2_pct": 0.0,
+    "per_task_final_pct": [
+      100.0,
+      91.67,
+      75.0,
+      33.33
+    ],
+    "matrix": [
+      [
+        100.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        100.0,
+        91.67,
+        0.0,
+        0.0
+      ],
+      [
+        100.0,
+        91.67,
+        75.0,
+        0.0
+      ],
+      [
+        100.0,
+        91.67,
+        75.0,
+        33.33
+      ]
+    ],
+    "t0_ood_passthrough_history_pct": [
+      100.0,
+      100.0,
+      100.0,
+      100.0
+    ],
+    "t0_ood_passthrough_final_pct": 100.0,
+    "extra_prompt_tokens": 0,
+    "ortho_logs": [
+      {
+        "bank_id": 0,
+        "task_name": "T1: Proprietary VexSys Runbooks",
+        "vocab_size": 24,
+        "tau_ood": 0.6651,
+        "step_train_acc_pct": 100.0,
+        "final_ce": 0.02744,
+        "final_ortho_loss": 0.0,
+        "max_frob_overlap": 0.0,
+        "checksum": "ed77f38c88582752",
+        "all_frozen_intact": true
+      },
+      {
+        "bank_id": 1,
+        "task_name": "T2: Unseen Custom SDK Mapping",
+        "vocab_size": 44,
+        "tau_ood": 0.6463,
+        "step_train_acc_pct": 100.0,
+        "final_ce": 0.14365,
+        "final_ortho_loss": 0.0,
+        "max_frob_overlap": 5e-07,
+        "checksum": "63165b5ca7b1ea50",
+        "all_frozen_intact": true
+      },
+      {
+        "bank_id": 2,
+        "task_name": "T3: Vespera Labs 2027 Policy Codes",
+        "vocab_size": 31,
+        "tau_ood": 0.7303,
+        "step_train_acc_pct": 99.35,
+        "final_ce": 0.20761,
+        "final_ortho_loss": 0.0,
+        "max_frob_overlap": 4.4e-07,
+        "checksum": "16fd0a305a981b67",
+        "all_frozen_intact": true
+      }
+    ],
+    "sample_generations": [
+      {
+        "task": 1,
+        "query": "Production VexSys hit VX-101 quorum fence lock; output CLI fix.",
+        "gold": "vxsctl fence-reset",
+        "got": "vxsctl fence-reset",
+        "ok": true,
+        "bank": 0,
+        "extra_tok": 0,
+        "lat_s": 11.155
+      },
+      {
+        "task": 1,
+        "query": "How do I clear VexSys error VX-101 epoch fencing lock?",
+        "gold": "vxsctl fence-reset",
+        "got": "vxsctl fence-reset",
+        "ok": true,
+        "bank": 0,
+        "extra_tok": 0,
+        "lat_s": 10.363
+      },
+      {
+        "task": 2,
+        "query": "Name the custom SDK function for uploading immutable WORM object blobs.",
+        "gold": "kestrel_sdk.put_worm",
+        "got": "kestrel_sdk.put_worm",
+        "ok": true,
+        "bank": 1,
+        "extra_tok": 0,
+        "lat_s": 14.091
+      },
+      {
+        "task": 2,
+        "query": "Internal API call to store retention-locked archive objects.",
+        "gold": "kestrel_sdk.put_worm",
+        "got": "tamarisk_sdk.put_worm",
+        "ok": false,
+        "bank": 1,
+        "extra_tok": 0,
+        "lat_s": 13.062
+      },
+      {
+        "task": 3,
+        "query": "Give Vespera Labs' 2027 policy code for EU audit log retention.",
+        "gold": "POL-2555-EU",
+        "got": "POL-2555-EU-",
+        "ok": true,
+        "bank": 2,
+        "extra_tok": 0,
+        "lat_s": 14.757
+      },
+      {
+        "task": 3,
+        "query": "Updated Vespera Labs code governing immutable log retention days.",
+        "gold": "POL-2555-EU",
+        "got": "SLA-455-EU",
+        "ok": false,
+        "bank": 2,
+        "extra_tok": 0,
+        "lat_s": 12.796
+      }
+    ],
+    "failures": [
+      {
+        "task": 1,
+        "query": "Sealed AegisVault slot hit VexSys alert VX-105; give command.",
+        "gold": "vxsctl vault-unseal",
+        "got": "vxsctl ptp",
+        "route_bank": 0,
+        "ood_margin": 0.0201
+      },
+      {
+        "task": 2,
+        "query": "Internal API call to store retention-locked archive objects.",
+        "gold": "kestrel_sdk.put_worm",
+        "got": "tamarisk_sdk.put_worm",
+        "route_bank": 1,
+        "ood_margin": 0.0566
+      },
+      {
+        "task": 2,
+        "query": "Name the custom SDK function for syncing distributed graph mesh topology.",
+        "gold": "zephyr_graph.sync_mesh",
+        "got": "kestrel_mesh.sync_mesh",
+        "route_bank": 1,
+        "ood_margin": 0.1306
+      },
+      {
+        "task": 2,
+        "query": "Internal API call to push delta graph topology updates to edges.",
+        "gold": "zephyr_graph.sync_mesh",
+        "got": "tamarisk_graph.sync_mesh",
+        "route_bank": 1,
+        "ood_margin": 0.0754
+      },
+      {
+        "task": 3,
+        "query": "Updated Vespera Labs code governing immutable log retention days.",
+        "gold": "POL-2555-EU",
+        "got": "SLA-455-EU",
+        "route_bank": 2,
+        "ood_margin": 0.0647
+      },
+      {
+        "task": 3,
+        "query": "Updated Vespera Labs code governing 4-minute P0 alert response.",
+        "gold": "SLA-4MIN-P0",
+        "got": "SLA-4-4MIN-P0",
+        "route_bank": 2,
+        "ood_margin": 0.1406
+      },
+      {
+        "task": 3,
+        "query": "Updated Vespera Labs code governing emergency cloud budget cap.",
+        "gold": "CAP-18500-VP",
+        "got": "SLA-4050-EU",
+        "route_bank": 2,
+        "ood_margin": 0.1105
+      },
+      {
+        "task": 3,
+        "query": "Updated Vespera Labs code governing 90-day HSM signing rollover.",
+        "gold": "ROT-90D-HSM",
+        "got": "SLA-455-EU",
+        "route_bank": 2,
+        "ood_margin": 0.1273
+      },
+      {
+        "task": 3,
+        "query": "Give Vespera Labs' 2027 policy code for primary DR failover region.",
+        "gold": "DR-APN4-HOT",
+        "got": "SLA-4-HOT",
+        "route_bank": 2,
+        "ood_margin": 0.1584
+      },
+      {
+        "task": 3,
+        "query": "Updated Vespera Labs code governing regional disaster recovery site.",
+        "gold": "DR-APN4-HOT",
+        "got": "SLA-455-EU",
+        "route_bank": 2,
+        "ood_margin": 0.1021
+      },
+      {
+        "task": 3,
+        "query": "Give Vespera Labs' 2027 policy code for executive escalation pager.",
+        "gold": "ESC-DELTA-7",
+        "got": "POL-2555-EU",
+        "route_bank": 2,
+        "ood_margin": 0.1369
+      },
+      {
+        "task": 3,
+        "query": "Updated Vespera Labs code governing primary exec on-call paging.",
+        "gold": "ESC-DELTA-7",
+        "got": "ESC-2555-EU",
+        "route_bank": 2,
+        "ood_margin": 0.0751
+      }
+    ],
+    "all_frozen_intact": true
+  },
+  "gates": {
+    "gate1_zero_prompt_overhead": {
+      "max_extra_tokens": 0,
+      "pass": true
+    },
+    "gate2_base_retention_and_ood": {
+      "t0_ret_vs_zs_pct": 100.0,
+      "t0_ood_passthrough_pct": 100.0,
+      "pass": true
+    },
+    "gate3_near_zero_forgetting": {
+      "avg_forgetting_t0_t2_pct": 0.0,
+      "pass": true
+    },
+    "gate4_plasticity": {
+      "gap_vs_naive_pp": 68.75,
+      "gain_vs_zs_new_pp": 66.67,
+      "pass": true
+    },
+    "all_pass": true
+  }
+}

@@ -154,9 +154,60 @@ Source: `results_phase2_overlap.json` (`seeds = [42, 123, 999]`, 15 tasks, 210 t
 
 ---
 
+## Phase 3 Verified Results: Weight-OS-CMS (Zero Extra Prompt Tokens on `Spark-X2.6-4B-Q4_K_M.gguf`)
+
+![Phase 3: Weight-OS-CMS Zero-Prompt-Token Continual Learning](assets/phase3_weight_cl.png)
+
+Source: `results_phase3_weight_cl.json` | Peak RAM: **`4424.6 MB`** (`< 10 GB`)
+
+### Route 3A Capability Probe vs. Route 3B Implementation
+- **Probed `tools/llama-cpp/` (`b13640`):** `llama-finetune.exe` and `llama-cvector-generator.exe` are not bundled in the Windows release. However, `llama-server.exe` successfully loaded and hot-swapped a native FP32 GGUF LoRA on `blk.35.ffn_down.weight` via `--lora-init-without-apply` and `POST /lora-adapters` (`HTTP 200`), while rejecting LoRA on tied `token_embd.weight` due to shape constraints.
+- **Implemented Route 3B (`weight_oscms.py`):** Extracts real unnormalized pre-`lm_head` hidden states (`--pooling last --embd-normalize -1`, `norm ~ 88.0`, `dim=2560`) from frozen `Spark-X2.6-4B-Q4_K_M.gguf`, trains permanently frozen orthogonal low-rank `lm_head` residual banks (`A_k, B_k`, rank `32`, bank-local `h_mu` centering, `max_frob <= 5.0e-7`, SHA-256 verified) under teacher-forced autoregressive next-token cross-entropy, and applies Bank `k`'s logit delta directly inside `llama-server`'s native `POST /completion` `logit_bias` step-by-step (`n_predict=1`, `cache_prompt=true`, `return_tokens=true`). Queries below `tau_ood` route to `BASE_PASSTHROUGH` (`logit_bias=None`). **Extra prompt tokens = `0` on every query.**
+
+### Phase 3 Comparison Table (4 Sequential Tasks, 0 Extra Prompt Tokens)
+
+| Method | T0 (Base QA/Py) | T1 (VexSys CLI) | T2 (Custom SDK) | T3 (Policy Codes) | All-4 Mean | Forgetting (T0–T2) | Extra Tokens |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Zero-Shot Base | 100.00% | 0.00% | 0.00% | 0.00% | 25.00% | -- | **0** |
+| Naive Shared Sequential Adapter | 0.00% | 0.00% | 0.00% | 25.00% | 6.25% | 75.00% | **0** |
+| **Weight-OS-CMS (Task-Free)** | **100.00%** | **91.67%** | **75.00%** | **33.33%** | **75.00%** | **0.00%** | **0** |
+
+#### Weight-OS-CMS — 4×4 Retention Matrix (`0` Extra Prompt Tokens)
+
+| After \ Eval | T0 | T1 | T2 | T3 | Row Mean |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| After T0 | 100.00% | -- | -- | -- | 100.00% |
+| After T1 | 100.00% | 91.67% | -- | -- | 95.83% |
+| After T2 | 100.00% | 91.67% | 75.00% | -- | 88.89% |
+| After T3 | 100.00% | 91.67% | 75.00% | 33.33% | **75.00%** |
+
+#### Naive Shared Sequential Adapter — 4×4 Retention Matrix (`0` Extra Prompt Tokens)
+
+| After \ Eval | T0 | T1 | T2 | T3 | Row Mean |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| After T0 | 100.00% | -- | -- | -- | 100.00% |
+| After T1 | 0.00% | 66.67% | -- | -- | 33.33% |
+| After T2 | 0.00% | 0.00% | 58.33% | -- | 19.44% |
+| After T3 | 0.00% | 0.00% | 0.00% | 25.00% | 6.25% |
+
+#### Phase 3 Quantitative Pass/Fail Gates
+
+| Gate | Requirement | Result | Verdict |
+| :--- | :--- | :--- | :---: |
+| **Gate 1 (Zero Prompt Overhead)** | Extra prompt tokens = 0 | **`0`** | **PASS** |
+| **Gate 2 (Base Retention & OOD)** | T0 ≥ 98.0% of Zero-Shot & OOD ≥ 95.0% | `100.00%` retention, `100.00%` OOD (`T0_OOD_max=0.361` vs. `own_te_min=0.666–0.794`) | **PASS** |
+| **Gate 3 (Near-Zero Forgetting)** | Avg forgetting (T0–T2) ≤ 2.0% | `0.00%` | **PASS** |
+| **Gate 4 (Plasticity)** | ≥ +20 pp vs. Naive & ≥ +30 pp vs. Zero-Shot (T1–T3) | `+68.75 pp` vs. Naive, `+66.67 pp` vs. Zero-Shot | **PASS** |
+
+### Discovery 7: Autoregressive Prefix Priming vs. `</think>` Step-0 Branching
+Linear probing on `h_0` (the raw `</think>` token) showed `T1=41.7%`, `T2=83.3%`, `T3=50.0%` — yet **Weight-OS-CMS** achieved **`T1=91.67%`**, `T2=75.00%`, `T3=33.33%`. On `T1`, the shared `"vxsctl"` prefix acted as a 2-token scratchpad allowing Spark-X2.6-4B's 36 attention layers to re-attend to `VX-101..VX-106` before branching to `fence-reset` / `wal-repair` / `ptp-hold`. By contrast, `T3` policy codes (`POL-`, `SLA-`, `CAP-`, `ROT-`, `DR-`, `ESC-`) forced an immediate step-0 branch directly out of the compressed `</think>` token (causing step-0 prefix collisions like `SLA-455-EU` instead of `POL-2555-EU`). Future Track A GPU scaling (`run_spark4b_track_a.py`) can eliminate this completely by conditioning step-0 on mean-pooled prompt representations or training multi-layer BF16 LoRAs end-to-end.
+
+---
+
 ## Limitations & Scope Notes
-- Evaluation uses curated, non-overlapping synthetic/enterprise benchmarks under Track B (`Q4_K_M`, CPU). Scaling to 100+ banks or multi-hop cross-bank synthesis may benefit from hierarchical routing, learned paraphrase-robust capsule retrievers, and Track A BF16 validation on GPU hardware.
-- Benchmark A `T4` retains 2 minor failures (`t4_08` substring strictness `"150"` vs `"150, day"` and `t4_15` semantic gap on `"SOC2"`). Adding capsule content terms (or multi-vector sparse+dense keys) would further tighten capsule recall.
+- Evaluation uses curated, non-overlapping synthetic/enterprise benchmarks under Track B (`Q4_K_M`, CPU). Scaling to 100+ banks or multi-hop cross-bank synthesis may benefit from hierarchical routing, learned paraphrase-robust capsule retrievers, and Track A BF16 validation on GPU hardware (`run_spark4b_track_a.py`).
+- Benchmark A `T4` retains 2 minor failures (`t4_08` substring strictness `"150"` vs `"150, day"` and `t4_15` semantic gap on `"SOC2"`).
+- Phase 3 `T3` highlights the single-token `</think>` branching bottleneck (`33.33%` vs. `91.67%` on prefix-primed `T1`); Track A BF16 end-to-end multi-layer LoRA or step-0 prompt mean-pooling is the natural next step.
 
 ---
 
@@ -172,6 +223,13 @@ Source: `results_phase2_overlap.json` (`seeds = [42, 123, 999]`, 15 tasks, 210 t
 .venv\Scripts\python.exe benchmark_generative.py
 .venv\Scripts\python.exe stress_test_overlap.py
 .venv\Scripts\python.exe demo_gen_cli.py --smoke-test
+
+# Phase 3 — Zero-Prompt-Token Weight-OS-CMS & Publication Charts
+.venv\Scripts\python.exe benchmark_weight_cl.py
+.venv\Scripts\python.exe generate_charts.py
+
+# Track A BF16 GPU Scaling (VRAM >= 6 GB or Free RAM >= 10 GB)
+.venv\Scripts\python.exe run_spark4b_track_a.py --check-only
 
 # Interactive Live Demos
 .venv\Scripts\python.exe demo_cli.py
