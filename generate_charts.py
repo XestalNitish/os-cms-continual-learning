@@ -239,21 +239,21 @@ def make_phase3_chart() -> None:
 
     tasks = ["T0\nBase Anchor", "T1\nDomain 1", "T2\nDomain 2", "T3\nDomain 3"]
     x = np.arange(len(tasks))
-    w = 0.25
-    b1 = ax1.bar(x - w, zs["per_task_pct"], width=w, label="Zero-Shot Base (0 tok)", color=C_ZERO, edgecolor="#1E293B", linewidth=0.5, zorder=3)
+    w = 0.24
+    b1 = ax1.bar(x - 0.26, zs["per_task_pct"], width=w, label="Zero-Shot Base (0 tok)", color=C_ZERO, edgecolor="#1E293B", linewidth=0.5, zorder=3)
     b2 = ax1.bar(x, nv["per_task_final_pct"], width=w, label="Naive Sequential (0 tok)", color=C_NAIVE, edgecolor="#1E293B", linewidth=0.5, zorder=3)
-    b3 = ax1.bar(x + w, wos["per_task_final_pct"], width=w, label="Weight-OS-CMS (0 tok)", color=C_OSCMS, edgecolor="#1E293B", linewidth=0.5, zorder=3)
+    b3 = ax1.bar(x + 0.26, wos["per_task_final_pct"], width=w, label="Weight-OS-CMS (0 tok)", color=C_OSCMS, edgecolor="#1E293B", linewidth=0.5, zorder=3)
     ax1.set_title("Per-Task Accuracy (0 Extra Prompt Tokens)", fontsize=11.3, fontweight="bold", color=C_TEXT, pad=12)
     ax1.set_ylabel("Accuracy (%)", fontsize=10.5, color=C_TEXT)
     ax1.set_xticks(x)
     ax1.set_xticklabels(tasks, fontsize=9)
-    ax1.set_ylim(0, 118)
-    ax1.legend(loc="upper right", frameon=True, facecolor="white", edgecolor=C_GRID, fontsize=8.3)
+    ax1.set_ylim(0, 128)
+    ax1.legend(loc="upper center", ncol=3, frameon=True, facecolor="white", edgecolor=C_GRID, fontsize=6.9)
     _style_ax(ax1, "y")
     for bars in (b1, b2, b3):
         for b in bars:
             v = b.get_height()
-            ax1.text(b.get_x() + b.get_width() / 2, v + 1.8, f"{v:.0f}%", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color=C_TEXT)
+            ax1.text(b.get_x() + b.get_width() / 2, v + 1.8, f"{v:.0f}%", ha="center", va="bottom", fontsize=6.5, fontweight="bold", color=C_TEXT)
 
     methods = ["Zero-Shot Base", "Naive Sequential", "Weight-OS-CMS"]
     xm = np.arange(len(methods))
@@ -266,8 +266,8 @@ def make_phase3_chart() -> None:
     ax2.set_ylabel("Percentage (%)", fontsize=10.5, color=C_TEXT)
     ax2.set_xticks(xm)
     ax2.set_xticklabels(methods, fontsize=9.2)
-    ax2.set_ylim(0, 118)
-    ax2.legend(loc="upper left", frameon=True, facecolor="white", edgecolor=C_GRID, fontsize=8.4)
+    ax2.set_ylim(0, 128)
+    ax2.legend(loc="upper center", ncol=2, frameon=True, facecolor="white", edgecolor=C_GRID, fontsize=8.1)
     _style_ax(ax2, "y")
     for b in ba:
         v = b.get_height()
@@ -276,7 +276,7 @@ def make_phase3_chart() -> None:
         v = b.get_height()
         ax2.text(b.get_x() + b.get_width() / 2, v + 2.0, f"{v:.1f}%", ha="center", va="bottom", fontsize=8.5, fontweight="bold", color=C_TEXT)
 
-    fig.suptitle("Phase 3: Weight-OS-CMS Zero-Prompt-Token Continual Learning on Spark-X2.6-4B-Q4_K_M", fontsize=12.2, fontweight="bold", color=C_TEXT, y=0.99)
+    fig.suptitle("Phase 3.5: Dual-State Weight-OS-CMS Zero-Prompt-Token Continual Learning on Spark-X2.6-4B-Q4_K_M", fontsize=11.8, fontweight="bold", color=C_TEXT, y=0.99)
     fig.tight_layout(rect=[0, 0, 1, 0.94])
     out = ASSETS_DIR / "phase3_weight_cl.png"
     fig.savefig(out, dpi=300)

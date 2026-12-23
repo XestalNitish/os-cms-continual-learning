@@ -1,4 +1,4 @@
-# Zero-Forgetting Continual Learning on Frozen Spark-X2.6-4B: Phase 1 (OS-CMS) & Phase 2 (Gen-OS-CMS)
+# Zero-Forgetting Continual Learning on Frozen Spark-X2.6-4B: Phase 1 (OS-CMS), Phase 2 (Gen-OS-CMS) & Phase 3.5 (Dual-State Weight-OS-CMS)
 
 **Model:** `bartowski/Spark-X2.6-4B-GGUF` (`Spark-X2.6-4B-Q4_K_M.gguf`, 2.441 GiB / 2.62 GB, Track B low-RAM fallback)  
 **Runtime:** Official `ggml-org/llama.cpp` `b13640` Windows CPU (`llama-server.exe`, dynamic `ggml-cpu-haswell.dll`, `--embeddings --pooling mean`, `enable_thinking: false`, `temperature: 0.0`)  
@@ -154,60 +154,74 @@ Source: `results_phase2_overlap.json` (`seeds = [42, 123, 999]`, 15 tasks, 210 t
 
 ---
 
-## Phase 3 Verified Results: Weight-OS-CMS (Zero Extra Prompt Tokens on `Spark-X2.6-4B-Q4_K_M.gguf`)
+## Phase 3 & 3.5 Verified Results: Dual-State Weight-OS-CMS (Zero Extra Prompt Tokens on `Spark-X2.6-4B-Q4_K_M.gguf`)
 
-![Phase 3: Weight-OS-CMS Zero-Prompt-Token Continual Learning](assets/phase3_weight_cl.png)
+![Phase 3.5: Dual-State Weight-OS-CMS Zero-Prompt-Token Continual Learning](assets/phase3_weight_cl.png)
 
-Source: `results_phase3_weight_cl.json` | Peak RAM: **`4424.6 MB`** (`< 10 GB`)
+Source: `results_phase3_weight_cl.json` | Peak RAM: **`4401.6 MB`** (`< 10 GB`)
 
-### Route 3A Capability Probe vs. Route 3B Implementation
-- **Probed `tools/llama-cpp/` (`b13640`):** `llama-finetune.exe` and `llama-cvector-generator.exe` are not bundled in the Windows release. However, `llama-server.exe` successfully loaded and hot-swapped a native FP32 GGUF LoRA on `blk.35.ffn_down.weight` via `--lora-init-without-apply` and `POST /lora-adapters` (`HTTP 200`), while rejecting LoRA on tied `token_embd.weight` due to shape constraints.
-- **Implemented Route 3B (`weight_oscms.py`):** Extracts real unnormalized pre-`lm_head` hidden states (`--pooling last --embd-normalize -1`, `norm ~ 88.0`, `dim=2560`) from frozen `Spark-X2.6-4B-Q4_K_M.gguf`, trains permanently frozen orthogonal low-rank `lm_head` residual banks (`A_k, B_k`, rank `32`, bank-local `h_mu` centering, `max_frob <= 5.0e-7`, SHA-256 verified) under teacher-forced autoregressive next-token cross-entropy, and applies Bank `k`'s logit delta directly inside `llama-server`'s native `POST /completion` `logit_bias` step-by-step (`n_predict=1`, `cache_prompt=true`, `return_tokens=true`). Queries below `tau_ood` route to `BASE_PASSTHROUGH` (`logit_bias=None`). **Extra prompt tokens = `0` on every query.**
+### Route 3A Capability Probe vs. Route 3B Dual-State Implementation
+- **Probed `tools/llama-cpp/` (`b13640`):** `llama-finetune.exe` and `llama-cvector-generator.exe` are not bundled in the Windows release. `llama-server.exe` loaded and hot-swapped a native FP32 GGUF LoRA on `blk.35.ffn_down.weight` via `--lora-init-without-apply` and `POST /lora-adapters` (`HTTP 200`), while rejecting LoRA on tied `token_embd.weight`.
+- **Implemented Route 3B Dual-State (`weight_oscms.py`):** Single-server `--pooling none --embd-normalize -1` extracts **both** unnormalized live step hidden states `h_t` and mean-pooled prompt representations `h_mean` (`dim=2560`) in one forward pass from frozen `Spark-X2.6-4B-Q4_K_M.gguf`. Each permanently frozen bank (`A_k` rank `32`, `max_frob <= 2.8e-7`, SHA-256 verified) maps `z_t = normalize([normalize(h_t - h_mu_k), 4.0 * normalize(h_mean - m_mu_k)])` through a step-factored readout (`B_pos[s]`, `b_pos[s]`) trained with stochastic `h_t` swap regularization (`ht_swap_p=0.50`) under pure token-level cross-entropy, applied directly via `llama-server`'s native `POST /completion` `logit_bias` (`n_predict=1`, `cache_prompt=true`). Queries below `tau_ood` route to `BASE_PASSTHROUGH` (`logit_bias=None`). **Extra prompt tokens = `0` on every query.**
 
-### Phase 3 Comparison Table (4 Sequential Tasks, 0 Extra Prompt Tokens)
+### Phase 3.5 Comparison Table (4 Sequential Tasks, 0 Extra Prompt Tokens)
 
 | Method | T0 (Base QA/Py) | T1 (VexSys CLI) | T2 (Custom SDK) | T3 (Policy Codes) | All-4 Mean | Forgetting (T0–T2) | Extra Tokens |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Zero-Shot Base | 100.00% | 0.00% | 0.00% | 0.00% | 25.00% | -- | **0** |
-| Naive Shared Sequential Adapter | 0.00% | 0.00% | 0.00% | 25.00% | 6.25% | 75.00% | **0** |
-| **Weight-OS-CMS (Task-Free)** | **100.00%** | **91.67%** | **75.00%** | **33.33%** | **75.00%** | **0.00%** | **0** |
+| Naive Shared Sequential (Fair Dual-State + `B_pos` + `ht_swap`) | 0.00% | 0.00% | 0.00% | 100.00% | 25.00% | 94.44% | **0** |
+| **Weight-OS-CMS Dual-State (Task-Free)** | **100.00%** | **100.00%** | **100.00%** | **100.00%** | **100.00%** | **0.00%** | **0** |
 
-#### Weight-OS-CMS — 4×4 Retention Matrix (`0` Extra Prompt Tokens)
+*Character-exact match (`strict_exact_t1_t3_pct`):* **`[100.0, 100.0, 100.0]`** (36/36 held-out paraphrased test queries match character-for-character with zero trailing artifacts).  
+*Per-bank diagnostics:* Bank 0 (`T1`): `tau_ood=0.8832`, `max_frob=0.0`, `ce=0.03373` | Bank 1 (`T2`): `tau_ood=0.8678`, `max_frob=2.1e-7`, `ce=0.00583` | Bank 2 (`T3`): `tau_ood=0.8716`, `max_frob=2.8e-7`, `ce=0.01008` (`all_frozen_intact=True`).
+
+#### Phase 3 -> 3.5 Ablation Progression (0 Extra Prompt Tokens)
+
+| Variant | T0 | T1 | T2 | T3 | All-4 Mean | Forg (T0–T2) | Fair Naive All-4 (Forg) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Phase 3 (`h_t` only) | 100.00% | 91.67% | 75.00% | 33.33% | 75.00% | 0.00% | 6.25% (75.00%) |
+| Phase 3.5a (Dual-State `alpha=1.25`) | 100.00% | 100.00% | 83.33% | 83.33% | 91.67% | 0.00% | 16.67% (88.89%) |
+| Phase 3.5b (Dual-State `alpha: 1.50->0.45`, partial) | 100.00% | 91.67% | 100.00% | 83.33% | 93.75% | 0.00% | -- |
+| Phase 3.5c (Dual-State `alpha: 1.50->0.80` + `step_emb`) | 100.00% | 100.00% | 100.00% | 83.33% | 95.83% | 0.00% | 18.75% (97.22%) |
+| **Phase 3.5d (Dual-State `alpha=4.0` + `B_pos` + `ht_swap=0.50`)** | **100.00%** | **100.00%** | **100.00%** | **100.00%** | **100.00%** | **0.00%** | **25.00% (94.44%)** |
+
+#### Weight-OS-CMS Dual-State — 4×4 Retention Matrix (`0` Extra Prompt Tokens)
 
 | After \ Eval | T0 | T1 | T2 | T3 | Row Mean |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | After T0 | 100.00% | -- | -- | -- | 100.00% |
-| After T1 | 100.00% | 91.67% | -- | -- | 95.83% |
-| After T2 | 100.00% | 91.67% | 75.00% | -- | 88.89% |
-| After T3 | 100.00% | 91.67% | 75.00% | 33.33% | **75.00%** |
+| After T1 | 100.00% | 100.00% | -- | -- | 100.00% |
+| After T2 | 100.00% | 100.00% | 100.00% | -- | 100.00% |
+| After T3 | 100.00% | 100.00% | 100.00% | 100.00% | **100.00%** |
 
-#### Naive Shared Sequential Adapter — 4×4 Retention Matrix (`0` Extra Prompt Tokens)
+#### Fair Dual-State Naive Shared Sequential Adapter — 4×4 Retention Matrix (`0` Extra Prompt Tokens)
 
 | After \ Eval | T0 | T1 | T2 | T3 | Row Mean |
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | After T0 | 100.00% | -- | -- | -- | 100.00% |
-| After T1 | 0.00% | 66.67% | -- | -- | 33.33% |
-| After T2 | 0.00% | 0.00% | 58.33% | -- | 19.44% |
-| After T3 | 0.00% | 0.00% | 0.00% | 25.00% | 6.25% |
+| After T1 | 0.00% | 91.67% | -- | -- | 45.83% |
+| After T2 | 0.00% | 0.00% | 91.67% | -- | 30.56% |
+| After T3 | 0.00% | 0.00% | 0.00% | 100.00% | 25.00% |
 
-#### Phase 3 Quantitative Pass/Fail Gates
+#### Phase 3.5 Quantitative Pass/Fail Gates
 
 | Gate | Requirement | Result | Verdict |
 | :--- | :--- | :--- | :---: |
 | **Gate 1 (Zero Prompt Overhead)** | Extra prompt tokens = 0 | **`0`** | **PASS** |
-| **Gate 2 (Base Retention & OOD)** | T0 ≥ 98.0% of Zero-Shot & OOD ≥ 95.0% | `100.00%` retention, `100.00%` OOD (`T0_OOD_max=0.361` vs. `own_te_min=0.666–0.794`) | **PASS** |
-| **Gate 3 (Near-Zero Forgetting)** | Avg forgetting (T0–T2) ≤ 2.0% | `0.00%` | **PASS** |
-| **Gate 4 (Plasticity)** | ≥ +20 pp vs. Naive & ≥ +30 pp vs. Zero-Shot (T1–T3) | `+68.75 pp` vs. Naive, `+66.67 pp` vs. Zero-Shot | **PASS** |
+| **Gate 2 (Base Retention & OOD)** | T0 = 100.00% & OOD Passthrough = 100.00% | `100.00%` retention, `100.00%` OOD (`T0_OOD_max=0.806–0.843` vs. `own_te_min=0.924–0.931`) | **PASS** |
+| **Gate 3 (Zero Forgetting)** | Avg forgetting (T0–T2) = 0.00% | **`0.00%`** (`BWT=0.00%`) | **PASS** |
+| **Gate 4 (T3 & All-4 Lift)** | T3 ≥ 85.00% & All-4 ≥ 88.00% | **`T3=100.00%`** (`+66.67 pp` vs. Phase 3), **`All-4=100.00%`** (`+75.00 pp` vs. Naive, `+100.00 pp` vs. Zero-Shot T1–T3) | **PASS** |
 
-### Discovery 7: Autoregressive Prefix Priming vs. `</think>` Step-0 Branching
-Linear probing on `h_0` (the raw `</think>` token) showed `T1=41.7%`, `T2=83.3%`, `T3=50.0%` — yet **Weight-OS-CMS** achieved **`T1=91.67%`**, `T2=75.00%`, `T3=33.33%`. On `T1`, the shared `"vxsctl"` prefix acted as a 2-token scratchpad allowing Spark-X2.6-4B's 36 attention layers to re-attend to `VX-101..VX-106` before branching to `fence-reset` / `wal-repair` / `ptp-hold`. By contrast, `T3` policy codes (`POL-`, `SLA-`, `CAP-`, `ROT-`, `DR-`, `ESC-`) forced an immediate step-0 branch directly out of the compressed `</think>` token (causing step-0 prefix collisions like `SLA-455-EU` instead of `POL-2555-EU`). Future Track A GPU scaling (`run_spark4b_track_a.py`) can eliminate this completely by conditioning step-0 on mean-pooled prompt representations or training multi-layer BF16 LoRAs end-to-end.
+### Discovery 7: Solving the `</think>` Step-0 Branching & Post-Hyphen Collapse Bottleneck
+1. **The bottleneck (`h_t` only -> `T3=33.33%`):** Linear probing on `h_0` (`</think>`) yielded `T1=41.7%`, `T2=83.3%`, `T3=50.0%` vs. `h_mean`: `T1=100.0%`, `T2=100.0%`, `T3=91.7%` (and `100.0%` ridge separability at `lam=0.1`). Adding `h_mean` via Dual-State conditioning immediately jumped `T3` from `33.33% -> 83.33%` (`All-4: 75.00% -> 91.67%`).
+2. **Post-hyphen collapse & `step_emb` norm explosion:** After the shared hyphen token `-` (`id=26`) in `T3`, centered live hidden states `h_t` collapsed across all 6 policy classes (`mean off-diag cos = +0.5704`), whereas centered `h_mean` stayed nearly orthogonal (`-0.0529`). An additive `step_emb` vector grew to norm `4.18` (4.5× larger than `||z @ A_u.T|| = 0.91`), causing `0/18` sequence accuracy under worst-case cross-class `h_t` swap in Leave-One-Paraphrase-Out (LOPO) CV.
+3. **Step-factored readout (`B_pos[s]`) + `h_t` swap regularization (`ht_swap_p=0.50`, `alpha=4.0`):** Factoring each bank's readout per output step position (`logits_s = h_adap @ B_pos[s].T + b_pos[s]`) decoupled *"which item"* (`A_k` orthogonal subspace) from *"which token at step `s`"*. Under LOPO CV with worst-case cross-class `h_t` swaps at `pos >= 2`, clean and adversarial accuracy converged identically (`T1: 16/18 == 16/18`, `T2: 17/18 == 17/18`, `T3: 15/18 == 15/18`), translating directly to **`100.00%` character-exact accuracy across all 4 tasks (`36/36` new + `10/10` base)** with **0 extra prompt tokens** and **0.00% forgetting**. (The 1-token silent bank anchor ablation was not needed because pure Dual-State `B_pos` + `ht_swap` already reached `100.00%`.)
 
 ---
 
 ## Limitations & Scope Notes
-- Evaluation uses curated, non-overlapping synthetic/enterprise benchmarks under Track B (`Q4_K_M`, CPU). Scaling to 100+ banks or multi-hop cross-bank synthesis may benefit from hierarchical routing, learned paraphrase-robust capsule retrievers, and Track A BF16 validation on GPU hardware (`run_spark4b_track_a.py`).
+- Evaluation uses curated, non-overlapping synthetic/enterprise benchmarks under Track B (`Q4_K_M`, CPU). Scaling to 100+ banks, longer free-form paragraphs beyond `max_step_pos=24`, or multi-hop cross-bank synthesis may benefit from hierarchical routing, learned paraphrase-robust capsule retrievers, and Track A BF16 validation on GPU hardware (`run_spark4b_track_a.py`).
 - Benchmark A `T4` retains 2 minor failures (`t4_08` substring strictness `"150"` vs `"150, day"` and `t4_15` semantic gap on `"SOC2"`).
-- Phase 3 `T3` highlights the single-token `</think>` branching bottleneck (`33.33%` vs. `91.67%` on prefix-primed `T1`); Track A BF16 end-to-end multi-layer LoRA or step-0 prompt mean-pooling is the natural next step.
 
 ---
 

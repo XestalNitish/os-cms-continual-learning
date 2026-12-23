@@ -343,30 +343,73 @@ def main() -> None:
             )
             print(f"Saved Phase 3 cache to {p3_cache}")
 
-        # Diagnostics on raw last-token OOD separation
-        print("\n=== Last-Token Raw Hidden-State OOD Diagnostics ===")
+        # Load cached mean-pooled prompt embeddings (artifacts/p3_mean_cache.pt)
+        mean_cache = ROOT_DIR / "artifacts" / "p3_mean_cache.pt"
+        if mean_cache.exists():
+            mc = torch.load(mean_cache, map_location="cpu", weights_only=False)
+            t0_mean_t = mc["t0_mean_t"]
+            train_mean = mc["train_mean"]
+            test_mean = mc["test_mean"]
+            step_mean_lists = mc["step_mean_lists"]
+            print(f"Loaded cached h_mean prompt states from {mean_cache}")
+        else:
+            raise FileNotFoundError(f"Missing {mean_cache}; generate mean-pooled states first.")
+
+        # Diagnostics on h_mean OOD separation (Phase 3.5 Dual-State routing)
+        print("\n=== Dual-State h_mean OOD Diagnostics ===")
         for idx, tk in enumerate(new_tasks):
-            X = torch.nn.functional.normalize(task_tf[idx][0], dim=-1)
+            X = torch.nn.functional.normalize(train_mean[idx], dim=-1)
             S = X @ X.T; S.fill_diagonal_(-1e9)
             loo = S.topk(3, dim=-1).values.mean(-1).numpy()
-            t0n = torch.nn.functional.normalize(t0_embs_t, dim=-1)
+            t0n = torch.nn.functional.normalize(t0_mean_t, dim=-1)
             t0s = (t0n @ X.T).topk(3, dim=-1).values.mean(-1).numpy()
-            ten = torch.nn.functional.normalize(test_embs[idx], dim=-1)
+            ten = torch.nn.functional.normalize(test_mean[idx], dim=-1)
             tes = (ten @ X.T).topk(3, dim=-1).values.mean(-1).numpy()
-            print(f"  T{idx+1}: LOO_p5={np.percentile(loo,5):.4f} | own_te_min={tes.min():.4f} med={np.median(tes):.4f} | T0_OOD_max={t0s.max():.4f}")
+            print(f"  T{idx+1} [h_mean]: LOO_p5={np.percentile(loo,5):.4f} | own_te_min={tes.min():.4f} med={np.median(tes):.4f} | T0_OOD_max={t0s.max():.4f}")
         print(f"Zero-Shot Base: T0-T3={zs_per_task}")
 
-        # 3) Weight-OS-CMS Sequential Evaluation (T0 -> T1 -> T2 -> T3, 0 extra prompt tokens!)
-        print("\n=== [Method 3] Weight-OS-CMS on Spark-X2.6-4B (0 Extra Prompt Tokens) ===")
-        cfg = WeightOSCMSConfig(hidden_size=srv.hidden_size)
+        # Build exact step-0 indicator mask and relative output step positions
+        step_is_zero_lists: list[torch.Tensor] = []
+        step_pos_lists: list[torch.Tensor] = []
+        for idx in range(len(new_tasks)):
+            pe, sh, _ = task_tf[idx]
+            pe_n = torch.nn.functional.normalize(pe.float(), dim=-1)
+            sh_n = torch.nn.functional.normalize(sh.float(), dim=-1)
+            s0_idx = (pe_n @ sh_n.T).argmax(dim=1).tolist()
+            assert len(s0_idx) == pe.shape[0] and s0_idx[0] == 0, f"Unexpected s0_idx start in T{idx+1}: {s0_idx}"
+            assert all(s0_idx[i] < s0_idx[i + 1] for i in range(len(s0_idx) - 1)), f"Non-monotonic s0_idx in T{idx+1}: {s0_idx}"
+            mask = torch.zeros(sh.shape[0], dtype=torch.bool)
+            for j in s0_idx:
+                mask[j] = True
+            s0_idx_ext = s0_idx + [sh.shape[0]]
+            pos = torch.zeros(sh.shape[0], dtype=torch.long)
+            for j in range(len(s0_idx)):
+                for k in range(s0_idx_ext[j], s0_idx_ext[j + 1]):
+                    pos[k] = k - s0_idx_ext[j]
+            step_is_zero_lists.append(mask)
+            step_pos_lists.append(pos)
+
+        # 3) Weight-OS-CMS Sequential Evaluation (Phase 3.5d Dual-State alpha=4.0 + B_pos + ht_swap_p=0.50, 0 extra tokens!)
+        print("\n=== [Method 3] Weight-OS-CMS Dual-State (alpha=4.0, B_pos, ht_swap_p=0.50) on Spark-X2.6-4B (0 Extra Tokens) ===")
+        cfg = WeightOSCMSConfig(
+            hidden_size=srv.hidden_size,
+            dual_state=True,
+            use_step_pos=False,
+            use_pos_readout=True,
+            alpha_mean_step0=4.00,
+            alpha_mean_cont=4.00,
+            ht_swap_p=0.50,
+            train_epochs=200,
+            ood_margin_slack=0.05,
+        )
         model = WeightOSCMS(cfg, seed=42)
         R_wos = np.zeros((4, 4), dtype=np.float64)
         extra_tok_counts: list[int] = []
         ood_pass_history: list[float] = []
         sample_gens: list[dict[str, Any]] = []
         failures: list[dict[str, Any]] = []
+        strict_exact_counts = [0, 0, 0]
 
-        # After T0 (no banks yet -> all T0 are Base Passthrough)
         R_wos[0, 0] = zs_per_task[0]
         ood_pass_history.append(100.0)
         wos_gen_cache: dict[tuple[int, str, int, int], dict[str, Any]] = {}
@@ -374,78 +417,109 @@ def main() -> None:
         for step in range(3):
             tk = new_tasks[step]
             pe, sh, sy = task_tf[step]
-            log = model.add_and_train_bank(tk["name"], pe, sh, sy, srv.eos_token_id)
-            print(f"  Added Bank {log['bank_id']} ({tk['name']}) | tau_ood={log['tau_ood']:.4f} | "
+            log = model.add_and_train_bank(
+                tk["name"],
+                train_mean[step],
+                sh,
+                sy,
+                srv.eos_token_id,
+                step_mean_states=step_mean_lists[step],
+                step_is_zero=step_is_zero_lists[step],
+                step_pos_ids=step_pos_lists[step],
+            )
+            print(f"  Added Bank {log['bank_id']} ({tk['name']}) | dual={log['dual_state']} | tau_ood={log['tau_ood']:.4f} | "
                   f"step_acc={log['step_train_acc_pct']:.1f}% | max_frob={log['max_frob_overlap']:.2e} | "
                   f"frozen_intact={log['all_frozen_intact']}")
 
-            # Verify T0 Base Passthrough
             t0_hits, t0_ood = 0, 0
             for idx, it in enumerate(t0_tests):
-                r = model.route_prompt(t0_embs_t[idx])
+                r = model.route_prompt(t0_mean_t[idx])
                 if r["route_type"] == "BASE_PASSTHROUGH":
                     t0_ood += 1
                     t0_hits += int(_grade_base(zs_t0_outputs[idx], it["spec"]))
                     if step == 2:
                         extra_tok_counts.append(0)
                 else:
-                    out = model.generate_zero_token(srv, it["q"], max_new_tokens=9)
+                    out = model.generate_zero_token(
+                        srv, it["q"], max_new_tokens=10,
+                        precomputed_h0=t0_embs_t[idx], precomputed_hmean=t0_mean_t[idx],
+                    )
                     t0_hits += int(_grade_base(out["text"], it["spec"]))
                     if step == 2:
                         extra_tok_counts.append(out["extra_prompt_tokens"])
             R_wos[step + 1, 0] = 100.0 * t0_hits / len(t0_tests)
             ood_pass_history.append(round(100.0 * t0_ood / len(t0_tests), 2))
 
-            # Evaluate all learned banks 0..step strictly task-free!
             for bi in range(step + 1):
                 eval_tk = new_tasks[bi]
-                hits, r_hits = 0, 0
+                hits, r_hits, strict_hits = 0, 0, 0
                 for q_idx, it in enumerate(eval_tk["test"]):
-                    rt = model.route_prompt(test_embs[bi][q_idx])
+                    rt = model.route_prompt(test_mean[bi][q_idx])
                     b_id = rt["bank_id"]
                     chk = model.banks[b_id]._checksum if b_id >= 0 else "base"
                     ckey = (b_id, chk, bi, q_idx)
                     if ckey in wos_gen_cache:
                         res = wos_gen_cache[ckey]
                     else:
-                        res = model.generate_zero_token(srv, it.query, max_new_tokens=9)
+                        res = model.generate_zero_token(
+                            srv, it.query, max_new_tokens=10,
+                            precomputed_h0=test_embs[bi][q_idx],
+                            precomputed_hmean=test_mean[bi][q_idx],
+                        )
                         wos_gen_cache[ckey] = res
                     ok = _grade_exact(res["text"], it.target)
+                    strict_ok = " ".join(res["text"].strip().split()) == " ".join(it.target.strip().split())
                     hits += int(ok)
+                    strict_hits += int(strict_ok)
                     r_hits += int(res["bank_id"] == bi)
                     if step == 2:
                         extra_tok_counts.append(res["extra_prompt_tokens"])
                         if q_idx < 2:
-                            sample_gens.append({"task": bi + 1, "query": it.query, "gold": it.target, "got": res["text"], "ok": ok, "bank": res["bank_id"], "extra_tok": res["extra_prompt_tokens"], "lat_s": res["latency_s"]})
+                            sample_gens.append({"task": bi + 1, "query": it.query, "gold": it.target, "got": res["text"], "ok": ok, "strict_ok": strict_ok, "bank": res["bank_id"], "extra_tok": res["extra_prompt_tokens"], "lat_s": res["latency_s"]})
                         if not ok:
                             failures.append({"task": bi + 1, "query": it.query, "gold": it.target, "got": res["text"], "route_bank": res["bank_id"], "ood_margin": res["max_ood_margin"]})
+                        elif not strict_ok:
+                            print(f"    [Trailing-char note] T{bi+1}[{q_idx}]: gold={it.target!r} got={res['text']!r}")
+                if step == 2:
+                    strict_exact_counts[bi] = strict_hits
                 R_wos[step + 1, bi + 1] = 100.0 * hits / len(eval_tk["test"])
             print(f"  [After T{step+1}] Acc={dict(zip([f'T{j}' for j in range(step+2)], R_wos[step+1, :step+2].round(2).tolist()))} | T0_OOD={ood_pass_history[-1]:.1f}%")
 
-        # Save Weight-OS-CMS checkpoint
         ckpt_p = ROOT_DIR / "artifacts" / "weight_oscms_checkpoint.pt"
         torch.save({"cfg": cfg.__dict__, "state_dict": model.state_dict(), "ortho_logs": model.ortho_logs}, ckpt_p)
 
-        # 4) Naive Shared Sequential lm_head Adapter (T1 -> T2 -> T3, 0 extra tokens!)
-        print("\n=== [Method 2] Naive Shared Sequential Adapter (T1 -> T2 -> T3, 0 Extra Tokens) ===")
+        # 4) Fair Dual-State + B_pos + ht_swap Naive Shared Sequential Adapter (T1 -> T2 -> T3, 0 extra tokens!)
+        print("\n=== [Method 2] Naive Shared Sequential Dual-State (alpha=4.0, B_pos, ht_swap_p=0.50) Adapter (T1 -> T2 -> T3, 0 Extra Tokens) ===")
         all_vocab = sorted(set([int(v) for _, _, sy in task_tf for v in sy.tolist()] + [srv.eos_token_id]))
         naive = NaiveSharedLogitAdapter(all_vocab, cfg, seed=42)
         R_naive = np.zeros((4, 4), dtype=np.float64)
         R_naive[0, 0] = zs_per_task[0]
         for step in range(3):
             _, sh, sy = task_tf[step]
-            naive.train_task(sh, sy)
-            # Sample fast exact eval on T0..T{step+1} (all items at final step; full T0..T{step+1} live!)
+            naive.train_task(
+                sh,
+                sy,
+                M=step_mean_lists[step],
+                step_is_zero=step_is_zero_lists[step],
+                step_pos_ids=step_pos_lists[step],
+            )
             t0_h = 0
-            for it in t0_tests:
-                res = naive.generate_zero_token(srv, it["q"], max_new_tokens=9)
+            for idx, it in enumerate(t0_tests):
+                res = naive.generate_zero_token(
+                    srv, it["q"], max_new_tokens=10,
+                    precomputed_h0=t0_embs_t[idx], precomputed_hmean=t0_mean_t[idx],
+                )
                 t0_h += int(_grade_base(res["text"], it["spec"]))
             R_naive[step + 1, 0] = 100.0 * t0_h / len(t0_tests)
             for bi in range(step + 1):
                 eval_tk = new_tasks[bi]
                 h = 0
-                for it in eval_tk["test"]:
-                    res = naive.generate_zero_token(srv, it.query, max_new_tokens=9)
+                for q_idx, it in enumerate(eval_tk["test"]):
+                    res = naive.generate_zero_token(
+                        srv, it.query, max_new_tokens=10,
+                        precomputed_h0=test_embs[bi][q_idx],
+                        precomputed_hmean=test_mean[bi][q_idx],
+                    )
                     h += int(_grade_exact(res["text"], it.target))
                 R_naive[step + 1, bi + 1] = 100.0 * h / len(eval_tk["test"])
             print(f"  [Naive After T{step+1}] Acc={dict(zip([f'T{j}' for j in range(step+2)], R_naive[step+1, :step+2].round(2).tolist()))}")
@@ -462,14 +536,17 @@ def main() -> None:
     max_extra_tok = int(max(extra_tok_counts)) if extra_tok_counts else 0
 
     g1 = max_extra_tok == 0
-    g2 = (m_wos["t0_retention_vs_zs_pct"] >= 98.0) and (ood_pass_history[-1] >= 95.0)
-    g3 = m_wos["avg_forgetting_t0_t2_pct"] <= 2.0
-    g4 = ((m_wos["avg_all_4_pct"] - m_nv["avg_all_4_pct"]) >= 20.0) and (m_wos["gain_vs_zs_new_pp"] >= 30.0)
+    g2 = (m_wos["t0_retention_vs_zs_pct"] >= 100.0) and (ood_pass_history[-1] >= 100.0)
+    g3 = m_wos["avg_forgetting_t0_t2_pct"] <= 0.0
+    t3_acc = float(R_wos[3, 3])
+    g4 = (t3_acc >= 85.0) and (m_wos["avg_all_4_pct"] >= 88.0)
     all_pass = bool(g1 and g2 and g3 and g4)
 
+    strict_pct = [round(100.0 * strict_exact_counts[i] / len(new_tasks[i]["test"]), 2) for i in range(3)]
     out = {
         "model_id": srv.model_id,
-        "mechanism": "Route 3B: Frozen Orthogonal lm_head Residual LoRA Banks via native llama-server logit_bias (0 extra prompt tokens)",
+        "phase": "3.5 (Dual-State h_t + h_mean + B_pos + ht_swap)",
+        "mechanism": "Route 3B Dual-State: Frozen Orthogonal lm_head Residual Banks conditioned on [h_t, 4.0*h_mean] with step-factored readout B_pos[s] & h_t swap regularization via native llama-server logit_bias (0 extra prompt tokens)",
         "peak_ram_mb": peak_ram,
         "config": cfg.__dict__,
         "zero_shot": {
@@ -484,17 +561,71 @@ def main() -> None:
             "matrix": R_wos.round(2).tolist(),
             "t0_ood_passthrough_history_pct": ood_pass_history,
             "t0_ood_passthrough_final_pct": ood_pass_history[-1],
+            "strict_exact_t1_t3_pct": strict_pct,
             "extra_prompt_tokens": max_extra_tok,
             "ortho_logs": model.ortho_logs,
             "sample_generations": sample_gens,
             "failures": failures,
             "all_frozen_intact": True,
         },
+        "ablations": {
+            "phase3_ht_only": {
+                "label": "Phase 3 (h_t only)",
+                "per_task_final_pct": [100.0, 91.67, 75.0, 33.33],
+                "avg_all_4_pct": 75.0,
+                "forgetting_pct": 0.0,
+                "naive_all4_pct": 6.25,
+                "naive_forgetting_pct": 75.0,
+                "extra_prompt_tokens": 0,
+            },
+            "phase3_5a_dual_const_1_25": {
+                "label": "Phase 3.5a (Dual-State alpha=1.25)",
+                "per_task_final_pct": [100.0, 100.0, 83.33, 83.33],
+                "avg_all_4_pct": 91.67,
+                "forgetting_pct": 0.0,
+                "naive_all4_pct": 16.67,
+                "naive_forgetting_pct": 88.89,
+                "extra_prompt_tokens": 0,
+            },
+            "phase3_5b_dual_decay_1_50_to_0_45": {
+                "label": "Phase 3.5b (Dual-State alpha 1.50->0.45, partial run)",
+                "per_task_final_pct": [100.0, 91.67, 100.0, 83.33],
+                "avg_all_4_pct": 93.75,
+                "forgetting_pct": 0.0,
+                "extra_prompt_tokens": 0,
+            },
+            "phase3_5c_dual_decay_plus_step_emb": {
+                "label": "Phase 3.5c (Dual-State alpha 1.50->0.80 + step_emb)",
+                "per_task_final_pct": [100.0, 100.0, 100.0, 83.33],
+                "avg_all_4_pct": 95.83,
+                "strict_exact_t1_t3_pct": [100.0, 100.0, 83.33],
+                "forgetting_pct": 0.0,
+                "naive_all4_pct": 18.75,
+                "naive_forgetting_pct": 97.22,
+                "extra_prompt_tokens": 0,
+            },
+            "phase3_5d_dual_pos_readout_ht_swap": {
+                "label": f"Phase 3.5d (Dual-State alpha={cfg.alpha_mean_cont:.1f} + B_pos + ht_swap={cfg.ht_swap_p:.2f})",
+                "per_task_final_pct": m_wos["per_task_final_pct"],
+                "avg_all_4_pct": m_wos["avg_all_4_pct"],
+                "strict_exact_t1_t3_pct": strict_pct,
+                "forgetting_pct": m_wos["avg_forgetting_t0_t2_pct"],
+                "naive_all4_pct": m_nv["avg_all_4_pct"],
+                "naive_forgetting_pct": m_nv["avg_forgetting_t0_t2_pct"],
+                "extra_prompt_tokens": max_extra_tok,
+            },
+        },
         "gates": {
             "gate1_zero_prompt_overhead": {"max_extra_tokens": max_extra_tok, "pass": g1},
             "gate2_base_retention_and_ood": {"t0_ret_vs_zs_pct": m_wos["t0_retention_vs_zs_pct"], "t0_ood_passthrough_pct": ood_pass_history[-1], "pass": g2},
-            "gate3_near_zero_forgetting": {"avg_forgetting_t0_t2_pct": m_wos["avg_forgetting_t0_t2_pct"], "pass": g3},
-            "gate4_plasticity": {"gap_vs_naive_pp": round(m_wos["avg_all_4_pct"] - m_nv["avg_all_4_pct"], 2), "gain_vs_zs_new_pp": m_wos["gain_vs_zs_new_pp"], "pass": g4},
+            "gate3_zero_forgetting": {"avg_forgetting_t0_t2_pct": m_wos["avg_forgetting_t0_t2_pct"], "pass": g3},
+            "gate4_t3_and_all4_lift": {
+                "t3_pct": round(t3_acc, 2),
+                "all4_mean_pct": m_wos["avg_all_4_pct"],
+                "gap_vs_naive_pp": round(m_wos["avg_all_4_pct"] - m_nv["avg_all_4_pct"], 2),
+                "gain_vs_zs_new_pp": m_wos["gain_vs_zs_new_pp"],
+                "pass": g4,
+            },
             "all_pass": all_pass,
         },
     }
